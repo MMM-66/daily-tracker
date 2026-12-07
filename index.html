@@ -203,6 +203,7 @@
     <div class="btns">
       <button class="btn" data-act="csv">تصدير CSV</button>
       <button class="btn" data-act="backup">نسخة JSON</button>
+      <button class="btn primary wide" data-act="share-csv">ابعت الـ CSV لميمو</button>
       <button class="btn wide" data-act="restore">استرجاع نسخة</button>
     </div>
     <p class="note">البيانات محفوظة في المتصفح على تليفونك. لو مسحت بيانات المتصفح أو غيّرت الموبايل، ارجع الملف من «استرجاع نسخة». وملف CSV بيدخل Power BI بعدين.</p>
@@ -562,6 +563,8 @@
       openModal("habit", findHabit(id));
     } else if (act === "csv") {
       download("tracker-" + TODAY + ".csv", toCSV(), "text/csv;charset=utf-8");
+    } else if (act === "share-csv") {
+      shareCSV();
     } else if (act === "backup") {
       download("tracker-backup-" + TODAY + ".json", JSON.stringify(state, null, 2), "application/json");
     } else if (act === "restore") {
@@ -670,6 +673,28 @@
       ]);
     });
     return "\ufeff" + rows.map(function(r){ return r.join(","); }).join("\r\n");
+  }
+
+  function shareCSV(){
+    var name = "tracker-" + TODAY + ".csv";
+    var text = toCSV();
+    var file = null;
+    try { file = new File([text], name, { type: "text/csv;charset=utf-8" }); } catch (e) { file = null; }
+    var ok = false;
+    try {
+      ok = !!(file && typeof navigator.share === "function" && navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (e) { ok = false; }
+    if (!ok) {
+      download(name, text, "text/csv;charset=utf-8");
+      toast("المشاركة مش متاحة هنا — الملف اتنزل، ابعته من الملفات");
+      return;
+    }
+    navigator.share({ files: [file], title: "متابع يومي " + TODAY, text: "نسخة CSV من متابع يومي" })
+      .then(function(){ toast("اختار واتساب وابعت الملف"); })
+      .catch(function(err){
+        if (err && err.name === "AbortError") return;
+        download(name, text, "text/csv;charset=utf-8");
+      });
   }
 
   function download(filename, text, mime){
